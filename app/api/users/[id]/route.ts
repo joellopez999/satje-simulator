@@ -4,11 +4,11 @@ import { supabaseAdmin } from '@/lib/supabase'
 // PATCH - Update user
 export async function PATCH(
     request: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const { name, email, role, is_active } = await request.json()
-        const userId = params.id
+        const userId = (await params).id
 
         const updateData: any = {}
         if (name !== undefined) updateData.name = name
@@ -44,10 +44,10 @@ export async function PATCH(
 // DELETE - Delete user
 export async function DELETE(
     request: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const userId = params.id
+        const userId = (await params).id
 
         // Delete password first (foreign key constraint)
         await supabaseAdmin

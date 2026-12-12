@@ -4,10 +4,10 @@ import { supabase, supabaseAdmin } from '@/lib/supabase'
 
 export async function PATCH(
     request: Request,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const id = params.id
+        const id = (await params).id
         const body = await request.json()
 
         // Use admin client to bypass RLS if needed, or ensure user has permission
@@ -34,10 +34,10 @@ export async function PATCH(
 
 export async function DELETE(
     request: Request,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const id = params.id
+        const id = (await params).id
 
         // Use admin client to bypass RLS
         const { error } = await supabaseAdmin

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import {
   Scale,
@@ -21,7 +21,7 @@ import { logAuditAction } from '@/lib/audit'
 import { getPendingWritings, markWritingAsDispatched } from '@/lib/storage'
 import { uploadFileToSupabase, validateFile } from '@/lib/supabase-storage-utils'
 
-export default function ProvidenciasPage() {
+function ProvidenciasContenido() {
   const { user } = useUser()
   const searchParams = useSearchParams()
   const [showForm, setShowForm] = useState(false)
@@ -918,5 +918,14 @@ export default function ProvidenciasPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+// Next 15+: useSearchParams necesita un límite Suspense para poder generar la página.
+export default function ProvidenciasPage() {
+  return (
+    <Suspense fallback={null}>
+      <ProvidenciasContenido />
+    </Suspense>
   )
 }

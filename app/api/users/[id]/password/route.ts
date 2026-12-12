@@ -4,11 +4,11 @@ import { supabaseAdmin } from '@/lib/supabase'
 // PUT - Update user password
 export async function PUT(
     request: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const { password, is_temporary = true } = await request.json()
-        const userId = params.id
+        const userId = (await params).id
 
         if (!password) {
             return NextResponse.json(
@@ -75,10 +75,10 @@ export async function PUT(
 // GET - Get user password
 export async function GET(
     request: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
-        const userId = params.id
+        const userId = (await params).id
 
         const { data: passwordData, error } = await supabaseAdmin
             .from('user_passwords')
