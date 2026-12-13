@@ -1,0 +1,62 @@
+# satje-simulator con su Supabase mínimo (Postgres + PostgREST + nginx), para OpenShip.
+# Los secretos llegan como variables del proyecto en OpenShip: POSTGRES_PASSWORD, JWT_SECRET,
+# ANON_KEY, SERVICE_ROLE_KEY, AUTH_SECRET, COURSE_ACCESS_CODE, APP_URL.
+services:
+  db:
+    image: public.ecr.aws/supabase/postgres:17.12.0.006
+    restart: unless-stopped
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXP: "3600"
+    volumes:
+      - satje_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      retries: 30
+  rest:
+    image: public.ecr.aws/supabase/postgrest:v16.7
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+  api:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on: [rest]
+    # Configuración en línea para no depender de archivos montados.
+    command:
+      - /bin/sh
+      - -c
+      - |
+        printf 'server {\n listen 80;\n client_max_body_size 20m;\n location /rest/v1/ { proxy_pass http://rest:3000/; }\n location = /health { return 200 "ok"; }\n}\n' > /etc/nginx/conf.d/default.conf
+        exec nginx -g 'daemon off;'
+  satje:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+        SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:3200:3200"
+    environment:
+      PORT: "3200"
+      HOSTNAME: 0.0.0.0
+      SUPABASE_INTERNAL_URL: http://api
+      AUTH_SECRET: ${AUTH_SECRET}
+      COURSE_ACCESS_CODE: ${COURSE_ACCESS_CODE}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+      NEXT_PUBLIC_APP_URL: ${APP_URL}
+volumes:
+  satje_db:
+    external: true
+    name: satje-supabase_satje_db
