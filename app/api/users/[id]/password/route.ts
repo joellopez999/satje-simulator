@@ -1,3 +1,4 @@
+import { hashPassword, requireSession } from '@/lib/server-auth'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
@@ -6,6 +7,9 @@ export async function PUT(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = requireSession(request, ['admin'])
+  if (auth instanceof NextResponse) return auth
+
     try {
         const { password, is_temporary = true } = await request.json()
         const userId = (await params).id
@@ -29,7 +33,7 @@ export async function PUT(
             const { error } = await supabaseAdmin
                 .from('user_passwords')
                 .update({
-                    password,
+                    password: hashPassword(password),
                     is_temporary,
                     created_at: new Date().toISOString()
                 })
@@ -48,7 +52,7 @@ export async function PUT(
                 .from('user_passwords')
                 .insert([{
                     user_id: userId,
-                    password,
+                    password: hashPassword(password),
                     is_temporary,
                     created_at: new Date().toISOString()
                 }])
@@ -77,6 +81,9 @@ export async function GET(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = requireSession(request, ['admin'])
+  if (auth instanceof NextResponse) return auth
+
     try {
         const userId = (await params).id
 
@@ -91,7 +98,14 @@ export async function GET(
             return NextResponse.json({ password: null }, { status: 200 })
         }
 
-        return NextResponse.json({ password: passwordData }, { status: 200 })
+        // Nunca devolver la contraseña ni su hash: solo si existe y si es temporal.
+        return NextResponse.json({
+            password: {
+                password: passwordData.is_temporary ? 'Asignada (temporal)' : 'Asignada',
+                is_temporary: passwordData.is_temporary,
+                created_at: passwordData.created_at,
+            }
+        }, { status: 200 })
     } catch (error) {
         console.error('Unexpected error fetching password:', error)
         return NextResponse.json(

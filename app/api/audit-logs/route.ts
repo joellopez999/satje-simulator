@@ -1,8 +1,12 @@
+import { requireSession } from '@/lib/server-auth'
 
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
 export async function GET(request: Request) {
+  const auth = requireSession(request, ['admin'])
+  if (auth instanceof NextResponse) return auth
+
     try {
         const { searchParams } = new URL(request.url)
         const userId = searchParams.get('user_id')
@@ -39,6 +43,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = requireSession(request)
+  if (auth instanceof NextResponse) return auth
+
     try {
         const body = await request.json()
         const { user_id, action, details, ip_address } = body

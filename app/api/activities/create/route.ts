@@ -1,8 +1,9 @@
+import { requireSession } from '@/lib/server-auth'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 
 // Initialize admin client
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost:8000'
+const supabaseUrl = (process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) || 'http://localhost:8000'
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
 const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey || '', {
@@ -13,6 +14,9 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey || '', {
 })
 
 export async function POST(request: Request) {
+  const auth = requireSession(request)
+  if (auth instanceof NextResponse) return auth
+
     console.log('API Route: Starting create activity')
 
     if (!supabaseServiceRoleKey) {

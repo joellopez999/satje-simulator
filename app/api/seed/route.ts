@@ -1,9 +1,13 @@
+import { requireSession } from '@/lib/server-auth'
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-export async function POST() {
+export async function POST(request: Request) {
+  const auth = requireSession(request, ['admin'])
+  if (auth instanceof NextResponse) return auth
+
     // Create admin client at runtime to ensure env vars are read correctly
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+    const supabaseUrl = (process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!
     const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
     console.log('Supabase URL:', supabaseUrl)

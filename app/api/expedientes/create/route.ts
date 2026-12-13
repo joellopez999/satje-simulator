@@ -1,8 +1,12 @@
+import { requireSession } from '@/lib/server-auth'
 
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
 export async function POST(request: Request) {
+  const auth = requireSession(request)
+  if (auth instanceof NextResponse) return auth
+
     try {
         const body = await request.json()
 

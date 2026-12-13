@@ -1,3 +1,4 @@
+import { requireSession } from '@/lib/server-auth'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
@@ -6,6 +7,9 @@ export async function PATCH(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = requireSession(request, ['admin'])
+  if (auth instanceof NextResponse) return auth
+
     try {
         const { name, email, role, is_active } = await request.json()
         const userId = (await params).id
@@ -46,6 +50,9 @@ export async function DELETE(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = requireSession(request, ['admin'])
+  if (auth instanceof NextResponse) return auth
+
     try {
         const userId = (await params).id
 

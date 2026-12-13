@@ -1,9 +1,13 @@
+import { requireSession } from '@/lib/server-auth'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
+  const auth = requireSession(request)
+  if (auth instanceof NextResponse) return auth
+
     try {
         const searchParams = request.nextUrl.searchParams
         const limit = parseInt(searchParams.get('limit') || '10')

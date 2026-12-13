@@ -1,3 +1,4 @@
+import { requireSession } from '@/lib/server-auth'
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
@@ -7,7 +8,10 @@ export const dynamic = 'force-dynamic'
  * API endpoint para migrar procesos sin expedientes
  * GET /api/processes/migrate-expedientes
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = requireSession(request, ['admin'])
+  if (auth instanceof NextResponse) return auth
+
     try {
         console.log('🔍 Iniciando migración de expedientes...')
 

@@ -41,6 +41,23 @@ export function Providers({ children }: { children: ReactNode }) {
         }
 
         setUser(userData)
+        // La copia local no basta: se confirma con la cookie de sesión firmada del servidor.
+        // Si no hay sesión válida (cookie vencida o datos locales editados), se cierra la sesión.
+        fetch('/api/auth/me', { cache: 'no-store' })
+          .then(async (res) => {
+            if (!res.ok) {
+              localStorage.removeItem('satje_user_session')
+              setUser(null)
+              return
+            }
+            const data = await res.json()
+            if (data.user) {
+              const merged = { ...userData, ...data.user }
+              localStorage.setItem('satje_user_session', JSON.stringify(merged))
+              setUser(merged)
+            }
+          })
+          .catch(() => { /* sin red: se mantiene la copia local hasta el próximo chequeo */ })
       } else {
         setUser(null)
       }
@@ -122,8 +139,10 @@ export function Providers({ children }: { children: ReactNode }) {
     setUser(null)
     localStorage.removeItem('satje_user_session')
 
-    // Redirigir al login
-    window.location.href = '/auth/login'
+    // Cerrar la sesión del servidor (borra la cookie) y redirigir al login
+    fetch('/api/auth/logout', { method: 'POST' })
+      .catch(() => {})
+      .finally(() => { window.location.href = '/auth/login' })
   }
 
   return (

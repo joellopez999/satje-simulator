@@ -1,8 +1,12 @@
+import { hashPassword, requireSession } from '@/lib/server-auth'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 
 // GET - Fetch all users
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = requireSession(request, ['admin'])
+  if (auth instanceof NextResponse) return auth
+
     try {
         const { data: users, error } = await supabaseAdmin
             .from('users')
@@ -29,6 +33,9 @@ export async function GET() {
 
 // POST - Create new user
 export async function POST(request: NextRequest) {
+  const auth = requireSession(request, ['admin'])
+  if (auth instanceof NextResponse) return auth
+
     try {
         const { name, email, role, password, is_temporary = true } = await request.json()
 
@@ -70,7 +77,7 @@ export async function POST(request: NextRequest) {
             .from('user_passwords')
             .insert([{
                 user_id: userId,
-                password,
+                password: hashPassword(password),
                 is_temporary,
                 created_at: new Date().toISOString()
             }])
