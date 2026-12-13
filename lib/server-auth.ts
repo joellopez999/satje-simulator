@@ -151,3 +151,42 @@ export function recordFailedAttempt(key: string): void {
 export function clearAttempts(key: string): void {
   attempts.delete(key)
 }
+
+// ---------- Código del curso ----------
+// Si COURSE_ACCESS_CODE está definido, nadie ve satje sin ingresarlo antes. La cookie guarda un
+// HMAC del código: si se cambia el código, las cookies anteriores dejan de servir.
+export const COURSE_COOKIE = 'satje_curso'
+const COURSE_DAYS = 120
+
+export function courseCodeRequired(): boolean {
+  return Boolean(process.env.COURSE_ACCESS_CODE)
+}
+
+function courseToken(): string {
+  return createHmac('sha256', authSecret()).update(`curso:${process.env.COURSE_ACCESS_CODE || ''}`).digest('base64url')
+}
+
+export function checkCourseCode(code: string): boolean {
+  const expected = Buffer.from((process.env.COURSE_ACCESS_CODE || '').trim().toLowerCase())
+  const given = Buffer.from(String(code || '').trim().toLowerCase())
+  return expected.length > 0 && expected.length === given.length && timingSafeEqual(expected, given)
+}
+
+export function hasCourseAccess(request: Request): boolean {
+  if (!courseCodeRequired()) return true
+  const value = cookieFromHeader(request.headers.get('cookie'), COURSE_COOKIE)
+  if (!value) return false
+  const a = Buffer.from(value)
+  const b = Buffer.from(courseToken())
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+export function setCourseCookie(response: NextResponse): void {
+  response.cookies.set(COURSE_COOKIE, courseToken(), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: COURSE_DAYS * 24 * 60 * 60,
+  })
+}
