@@ -1,6 +1,6 @@
 # satje-simulator con su Supabase mínimo (Postgres + PostgREST + nginx), para OpenShip.
 # Los secretos llegan como variables del proyecto en OpenShip: POSTGRES_PASSWORD, JWT_SECRET,
-# ANON_KEY, SERVICE_ROLE_KEY, AUTH_SECRET, COURSE_ACCESS_CODE, APP_URL.
+# ANON_KEY, SERVICE_ROLE_KEY, AUTH_SECRET, COURSE_ACCESS_CODE, APP_URL, SUPABASE_PUBLIC_URL.
 services:
   db:
     image: public.ecr.aws/supabase/postgres:17.12.0.006
@@ -41,6 +41,7 @@ services:
     build:
       context: .
       args:
+        NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_PUBLIC_URL}
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
         SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
     restart: unless-stopped
@@ -54,6 +55,7 @@ services:
       AUTH_SECRET: ${AUTH_SECRET}
       COURSE_ACCESS_CODE: ${COURSE_ACCESS_CODE}
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_PUBLIC_URL}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
       NEXT_PUBLIC_APP_URL: ${APP_URL}
 volumes:
